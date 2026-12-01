@@ -20,7 +20,7 @@
     ],
     "require": {
         "php": "^8.3",
-        "laraxgram/core": "^4.7"
+        "laraxgram/core": "^4.11"
     },
     "bin": [
         "bin/armada"
