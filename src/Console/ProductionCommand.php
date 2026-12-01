@@ -28,7 +28,7 @@ class ProductionCommand extends Command
                 {--with= : The services that should be included}
                 {--bot-api= : The Bot API server to use (cloud, official or laragram)}
                 {--server= : The server that runs the application (fpm or surge)}
-                {--updates= : How the bot receives updates (webhook or polling)}
+                {--updates= : How the bot receives updates (webhook, polling or websocket)}
                 {--roles= : The roles that run in their own containers}
                 {--php=8.5 : The PHP version that should be used}
                 {--force : Overwrite an existing production Compose file}';
@@ -89,7 +89,13 @@ class ProductionCommand extends Command
             return self::FAILURE;
         }
 
-        if (! in_array($updates, ['webhook', 'polling'], true)) {
+        if ($updates === 'websocket' && $botApi !== 'laragram') {
+            $this->components->error('Receiving updates over WebSocket needs the LaraGram API Server (--bot-api=laragram).');
+
+            return self::FAILURE;
+        }
+
+        if (! in_array($updates, ['webhook', 'polling', 'websocket'], true)) {
             $this->components->error("Invalid update method [{$updates}].");
 
             return self::FAILURE;
@@ -154,6 +160,8 @@ class ProductionCommand extends Command
             'queue',
             'schedule',
             $updates === 'polling' && $server !== 'surge' ? 'poller' : null,
+            // Surge holds the subscription itself; behind PHP-FPM a role of its own does
+            $updates === 'websocket' && $server !== 'surge' ? 'websocket' : null,
             $server !== 'surge' && InstalledVersions::isInstalled('laraxgram/mtproto') ? 'mtproto' : null,
             InstalledVersions::isInstalled('laraxgram/luna') && file_exists($this->laragram->basePath('package.json')) ? 'ssr' : null,
             $sentinel ? 'sentinel-check' : null,

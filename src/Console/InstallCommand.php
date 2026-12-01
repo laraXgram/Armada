@@ -19,7 +19,7 @@ class InstallCommand extends Command
                 {--with= : The services that should be included in the installation}
                 {--bot-api= : The Bot API server to use (cloud, official or laragram)}
                 {--server= : The server that runs the application (serve or surge)}
-                {--updates= : How the bot receives updates (polling or webhook)}
+                {--updates= : How the bot receives updates (polling, webhook or websocket)}
                 {--processes= : The processes that should run next to the server}
                 {--devcontainer : Create a .devcontainer configuration directory}
                 {--php=8.5 : The PHP version that should be used}';

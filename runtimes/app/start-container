@@ -49,9 +49,10 @@ if [ -z "$SUPERVISOR_PHP_COMMAND" ]; then
             ;;
     esac
 
-    if [ "${ARMADA_UPDATES:-polling}" = "polling" ]; then
-        SUPERVISOR_PHP_COMMAND="$SUPERVISOR_PHP_COMMAND --polling"
-    fi
+    case "${ARMADA_UPDATES:-polling}" in
+        polling) SUPERVISOR_PHP_COMMAND="$SUPERVISOR_PHP_COMMAND --polling" ;;
+        websocket) SUPERVISOR_PHP_COMMAND="$SUPERVISOR_PHP_COMMAND --websocket" ;;
+    esac
 fi
 
 export SUPERVISOR_PHP_COMMAND

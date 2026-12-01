@@ -91,7 +91,7 @@ trait InteractsWithDockerComposeServices
      *
      * @var array<string>
      */
-    protected $productionRoleNames = ['queue', 'sentinel-queue', 'schedule', 'poller', 'mtproto', 'ssr', 'sentinel-check'];
+    protected $productionRoleNames = ['queue', 'sentinel-queue', 'schedule', 'poller', 'websocket', 'mtproto', 'ssr', 'sentinel-check'];
 
     /**
      * The name of the service that runs the application.
@@ -168,8 +168,14 @@ trait InteractsWithDockerComposeServices
             return null;
         }
 
-        if ($updates !== null && ! in_array($updates, ['polling', 'webhook'], true)) {
-            $this->components->error("Invalid update method [{$updates}]. Use polling or webhook.");
+        if ($updates !== null && ! in_array($updates, ['polling', 'webhook', 'websocket'], true)) {
+            $this->components->error("Invalid update method [{$updates}]. Use polling, webhook or websocket.");
+
+            return null;
+        }
+
+        if ($updates === 'websocket' && ($botApi ?? $this->environmentBotApi()) !== 'laragram') {
+            $this->components->error('Receiving updates over WebSocket needs the LaraGram API Server (--bot-api=laragram).');
 
             return null;
         }
@@ -302,6 +308,23 @@ trait InteractsWithDockerComposeServices
     }
 
     /**
+     * The Bot API server the application uses now, as an earlier installation set it up.
+     *
+     * @return string
+     */
+    protected function environmentBotApi()
+    {
+        $path = $this->laragram->basePath('docker-compose.yml');
+        $image = is_file($path) ? (Yaml::parseFile($path)['services']['bot-api']['image'] ?? '') : '';
+
+        return match (true) {
+            str_contains($image, 'laraxgram/apiserver') => 'laragram',
+            $image !== '' => 'official',
+            default => 'cloud',
+        };
+    }
+
+    /**
      * Gather how the bot should receive its updates.
      *
      * A local Bot API server can reach the application directly, so it does not need a public URL.
@@ -323,12 +346,19 @@ trait InteractsWithDockerComposeServices
             return $default;
         }
 
+        $options = [
+            'polling' => 'Long polling',
+            'webhook' => 'Webhook',
+        ];
+
+        // only the LaraGram API Server pushes updates over WebSocket
+        if ($botApi === 'laragram') {
+            $options['websocket'] = 'WebSocket';
+        }
+
         return select(
             label: 'How should the bot receive updates?',
-            options: [
-                'polling' => 'Long polling',
-                'webhook' => 'Webhook',
-            ],
+            options: $options,
             default: $default,
         );
     }
@@ -562,6 +592,11 @@ trait InteractsWithDockerComposeServices
             if ($selection[$key] !== null) {
                 $environment = $this->withEnvironmentValue($environment, $name, $selection[$key]);
             }
+        }
+
+        // the application receives its updates the same way outside the containers
+        if ($selection['updates'] !== null) {
+            $environment = $this->withEnvironmentValue($environment, 'API_MODE', $selection['updates']);
         }
 
         if ($selection['processes'] !== null) {

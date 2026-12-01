@@ -19,7 +19,7 @@ class AddCommand extends Command
                 {services? : The services that should be added}
                 {--bot-api= : Add or switch the Bot API server (cloud, official or laragram)}
                 {--server= : Change the server that runs the application (serve or surge)}
-                {--updates= : Change how the bot receives updates (polling or webhook)}
+                {--updates= : Change how the bot receives updates (polling, webhook or websocket)}
                 {--processes= : The processes that should run next to the server}';
 
     /**

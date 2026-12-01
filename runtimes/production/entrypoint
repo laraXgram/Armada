@@ -23,9 +23,10 @@ case "$ARMADA_ROLE" in
         if [ "${ARMADA_SERVER:-fpm}" = "surge" ]; then
             options=(--host=0.0.0.0 --port=8000)
 
-            if [ "${ARMADA_UPDATES:-webhook}" = "polling" ]; then
-                options+=(--polling)
-            fi
+            case "${ARMADA_UPDATES:-webhook}" in
+                polling) options+=(--polling) ;;
+                websocket) options+=(--websocket) ;;
+            esac
 
             exec "${laragram[@]}" surge:start "${options[@]}"
         fi
@@ -36,6 +37,7 @@ case "$ARMADA_ROLE" in
     sentinel-queue) exec "${laragram[@]}" sentinel:queue ;;
     schedule) exec "${laragram[@]}" schedule:work ;;
     poller) exec "${laragram[@]}" poll ;;
+    websocket) exec "${laragram[@]}" websocket ;;
     mtproto) exec "${laragram[@]}" client:start --all ;;
     ssr) exec "${laragram[@]}" luna:start-ssr ;;
     sentinel-check) exec "${laragram[@]}" sentinel:check ;;
